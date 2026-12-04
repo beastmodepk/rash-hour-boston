@@ -1,8 +1,13 @@
 name: Release to TestFlight
 
-# Trigger: push a version tag, e.g.  git tag v0.1.0 && git push origin v0.1.0
-# Uses the repo's existing App Store Connect secrets (names only here):
-#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, ASC_TEAM_ID
+# Trigger: push a version tag, e.g.  git tag v0.1.1 && git push origin v0.1.1
+# Secret names (values live in GitHub repo secrets, never here).
+# Primary names are the ones from the New App Launch Checklist that was used
+# to set up this repo; the ASC_* names are kept as a fallback:
+#   APP_STORE_CONNECT_API_KEY_ID      (fallback: ASC_KEY_ID)
+#   APP_STORE_CONNECT_API_ISSUER_ID   (fallback: ASC_ISSUER_ID)
+#   APP_STORE_CONNECT_API_KEY_CONTENT (fallback: ASC_KEY_P8) — full .p8 contents
+#   ASC_TEAM_ID
 on:
   push:
     tags: ['v*']
@@ -17,27 +22,44 @@ jobs:
       - name: Select Xcode
         run: xcodebuild -version
 
-      - name: Install ASC API key
+      - name: Resolve ASC credentials (fail fast if a secret is missing)
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          P_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          P_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          P_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+          F_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          F_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          F_KEY_CONTENT: ${{ secrets.ASC_KEY_P8 }}
+          TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
+          KEY_ID="${P_KEY_ID:-$F_KEY_ID}"
+          ISSUER_ID="${P_ISSUER_ID:-$F_ISSUER_ID}"
+          KEY_CONTENT="${P_KEY_CONTENT:-$F_KEY_CONTENT}"
+          missing=""
+          [ -z "$KEY_ID" ] && missing="$missing APP_STORE_CONNECT_API_KEY_ID"
+          [ -z "$ISSUER_ID" ] && missing="$missing APP_STORE_CONNECT_API_ISSUER_ID"
+          [ -z "$KEY_CONTENT" ] && missing="$missing APP_STORE_CONNECT_API_KEY_CONTENT"
+          [ -z "$TEAM_ID" ] && missing="$missing ASC_TEAM_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing or empty GitHub repo secrets:$missing — add them under Settings > Secrets and variables > Actions, then re-tag."
+            exit 1
+          fi
           mkdir -p ~/private_keys
-          printf '%s' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
-          echo "ASC_KEY_PATH=$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+          printf '%s' "$KEY_CONTENT" > ~/private_keys/AuthKey_${KEY_ID}.p8
+          {
+            echo "ASC_KEY_ID=$KEY_ID"
+            echo "ASC_ISSUER_ID=$ISSUER_ID"
+            echo "ASC_TEAM_ID=$TEAM_ID"
+            echo "ASC_KEY_PATH=$HOME/private_keys/AuthKey_${KEY_ID}.p8"
+          } >> "$GITHUB_ENV"
+          echo "ASC credentials resolved (key id, issuer id, team id and .p8 all present)."
 
       - name: Fill team ID into ExportOptions
-        env:
-          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
           sed -i '' "s|\$(ASC_TEAM_ID)|${ASC_TEAM_ID}|g" ios/ExportOptions.plist
           grep -A1 teamID ios/ExportOptions.plist | grep -v "$ASC_TEAM_ID" || true
 
       - name: Archive (automatic signing via ASC API key)
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
           xcodebuild archive \
             -project ios/RashHourBoston.xcodeproj \
@@ -51,9 +73,6 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
       - name: Export + upload to TestFlight
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/RashHourBoston.xcarchive" \
