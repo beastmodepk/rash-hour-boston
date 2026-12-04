@@ -19,8 +19,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode
-        run: xcodebuild -version
+      - name: Select Xcode 26 (App Store Connect requires the iOS 26 SDK)
+        run: |
+          ls /Applications | grep Xcode || true
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then
+            echo "::error::No Xcode 26 found on this runner image — installed Xcodes listed above. App Store Connect requires the iOS 26 SDK (Xcode 26+)."
+            exit 1
+          fi
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i "ios" || true
 
       - name: Resolve ASC credentials (fail fast if a secret is missing)
         env:
