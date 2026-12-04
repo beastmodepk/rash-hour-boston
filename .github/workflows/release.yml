@@ -61,6 +61,7 @@ jobs:
 
       - name: Archive (automatic signing via ASC API key)
         run: |
+          set -o pipefail
           xcodebuild archive \
             -project ios/RashHourBoston.xcodeproj \
             -scheme RashHourBoston \
@@ -70,7 +71,16 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/archive.log" || {
+              echo "----- first xcodebuild error lines -----"
+              grep -E "error:|Provisioning|provisioning|Signing|signing|No profiles|doesn't include|Agreement|agreement" "$RUNNER_TEMP/archive.log" | head -20 | while IFS= read -r line; do
+                clean=$(printf '%s' "$line" | tr -d '%' | cut -c1-240)
+                echo "::error::XCODE: $clean"
+              done
+              tail -5 "$RUNNER_TEMP/archive.log"
+              exit 65
+            }
 
       - name: Export + upload to TestFlight
         run: |
