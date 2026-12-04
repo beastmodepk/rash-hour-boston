@@ -38,7 +38,7 @@ bike roster, and league progression are post-V1 — see `docs/SPEC.md`.
 | Bundle ID | `com.parthey.rashhourboston` |
 | SKU | `rashhourboston-ios-001` |
 | Platform | iPhone (iOS) |
-| GitHub repo | _(Parthey creates this and provides the URL — see `docs/PUBLISHING.md`)_ |
+| GitHub repo | https://github.com/beastmodepk/rash-hour-boston/ |
 
 ## Docs
 
@@ -48,8 +48,15 @@ bike roster, and league progression are post-V1 — see `docs/SPEC.md`.
 
 ## Status
 
-Pre-build. Concept v0.3 approved 2026-12-04 (Muse app
-`rash-hour-boston-wireframes`). Playable prototype with the full
-Storrow Drive route is built separately as a Muse app first; the native
-iOS build follows once Parthey provides the GitHub repo and completes
-the owner-only Apple steps in `docs/PUBLISHING.md`.
+Native iOS build started 2026-12-04: Swift + SceneKit (true 3D) project
+in `ios/` with Route 1 (Storrow Drive) fully playable — see `ios/README.md`.
+Compile status: **structurally validated only** on this machine (no Xcode
+here); the GitHub Actions "Build Check" workflow on a macOS runner gives
+the real compile verdict, and the "Release to TestFlight" workflow
+(tag `v*`) archives and uploads using the repo's ASC secrets.
+
+Earlier design/prototype work (Muse apps, not part of this repo's code):
+concept/wireframes `rash-hour-boston-wireframes` (v0.3 approved
+2026-12-04) and the playable web prototype of Route 1,
+`rash-hour-boston-playable-route-1`. The web prototype proved the ride;
+the native build in `ios/` is the production path.

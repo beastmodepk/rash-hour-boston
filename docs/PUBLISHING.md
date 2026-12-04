@@ -13,16 +13,16 @@ this repo.
 | Display name | Rash Hour: Boston |
 | Bundle ID | `com.parthey.rashhourboston` |
 | SKU | `rashhourboston-ios-001` |
-| GitHub repo URL | `________________________________` _(Parthey fills this in)_ |
-| GitHub repo name | `________________________________` _(Parthey fills this in)_ |
+| GitHub repo URL | https://github.com/beastmodepk/rash-hour-boston/ |
+| GitHub repo name | `beastmodepk/rash-hour-boston` |
 
 ## 1) GitHub repo — Parthey creates this
 
-- [ ] Create the GitHub repo under **beastmodepk** (Parthey does this
-      himself and provides the URL — Alfred does not create it).
-- [ ] Fill in the repo URL / name in the table above.
-- [ ] Tell Alfred the repo is ready (in the Rash Hour chat) — only then
-      does Alfred add the remote and push this local scaffold.
+- [x] Create the GitHub repo under **beastmodepk** (Parthey did this
+      himself and provided the URL — Alfred did not create it).
+- [x] Fill in the repo URL / name in the table above (done 2026-12-04).
+- [x] Tell Alfred the repo is ready (in the Rash Hour chat) — Alfred
+      added the remote (deploy-key host `github-rashhourboston`) and pushed.
 - [ ] GitHub SSH note for this VM: pushes go over ssh.github.com:443
       with the per-repo deploy-key / Host-block recipe already proven on
       other repos — Alfred handles this when the repo exists.
